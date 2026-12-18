@@ -4,7 +4,7 @@ A web page that draws a random card about one USDA program, in plain language, a
 
 This page was constructed by Dr. Cynthia Gibas at the University of North Carolina at Charlotte, as a resource for a Spring 2027 section of CTCM 2530 (Interdisciplinary Critical Thinking and Communication).
 
-**Status: draft.** Verification is in progress. The `verified` columns in the data are blank until a person has checked the row, and 28 of the 45 sources outside the budget notes still need their citation details checked. Most cards were checked against the budget only, so other changes may be missing.
+**Status: draft.** Verification is in progress, and the banner on the page shows how far along it is. Also, 28 of the 45 sources outside the budget notes still need their citation details checked. Most cards were checked against the budget only, so other changes may be missing.
 
 ## What's here
 
@@ -22,6 +22,12 @@ This page was constructed by Dr. Cynthia Gibas at the University of North Caroli
 | `sources.csv` | source | APA style. Square brackets mark a description used in place of a title. |
 
 Source cells in the data read `label = link`, with ` | ` between sources.
+
+## How a card is verified
+
+Dr. Gibas reads the quoted passage in the PDF and decides whether the card represents it well. Then the card's row in `programs.csv` gets `verified` = `TRUE`, with `verified_by` and `verified_on` (YYYY-MM-DD). The progress bar counts these rows.
+
+This check covers the card itself: its title, description and official name. It does not cover what has happened since 2024, which comes from other sources listed in `status.csv`.
 
 ## How a status is decided
 

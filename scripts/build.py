@@ -44,6 +44,10 @@ source_urls = unique(sources, "url", "sources.csv")
 with_card = {p["id"] for p in programs if p["has_card"] == "yes"}
 for i in sorted(with_card ^ status_ids): errors.append(f"{i}: has_card and status.csv disagree")
 for a in amounts: check(a["id"] in status_ids, f"amounts.csv: unknown card {a['id']}")
+for p in programs:
+    check(p["verified"] in ("TRUE", "FALSE"), f"{p['id']}: verified must be TRUE or FALSE")
+    if p["verified"] == "TRUE":
+        check(p["verified_by"] and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p["verified_on"]), f"{p['id']}: verified needs verified_by and verified_on (YYYY-MM-DD)")
 cited = [(p["id"], p["url"]) for p in programs]
 for s in status:
     i = s["id"]
@@ -60,6 +64,9 @@ if errors:
     print("\n".join(errors)); sys.exit(f"{len(errors)} problem(s) found; index.html not changed")
 
 # ---- cards
+def spoken(iso):
+    d = datetime.date.fromisoformat(iso)
+    return f"{d.strftime('%B')} {d.day}, {d.year}"
 P = {p["id"]: p for p in programs}
 A = {a["agency_id"]: a for a in agencies}
 change = lambda a, b: round((b - a) / a * 100)
@@ -75,6 +82,7 @@ for s in status:
     cards.append(dict(
         id=s["id"], g=p["draw_group"], shared=s["budget_line"] == "larger line", agency=p["agency_name"],
         title=p["title"], description=p["description"], url=p["url"], status=s["status"],
+        ver=spoken(p["verified_on"]) if p["verified"] == "TRUE" else "", vd=p["verified_on"],
         also=[x for x in s["also"].split("; ") if x], text=s["what_happened"], sources=links(s["sources"]),
         money=money.get(s["id"], []), note=s["note"], cav=CAVEAT if s["checked"] == "budget only" else "",
         staff=dict(agency=a["name"], h=heads(a), pct=change(*heads(a)), ccc=s["id"].startswith("CCC"), prog=G.get(s["staff_group"]))))
@@ -113,11 +121,11 @@ refs.sort(key=lambda r: r["apa"].replace("*", "").lower())
 
 # ---- page
 def js(o): return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-d = datetime.date.fromisoformat(max(s["as_of"] for s in status))
 page = (ROOT / "scripts" / "template.html").read_text(encoding="utf-8")
 for mark, value in (("/*DATA*/", js(cards)), ("/*TOP*/", js(top)), ("/*TB*/", js(table)), ("/*SRC*/", js(dict(ch=ch, refs=refs))),
-                    ("{{ASOF}}", f"{d.strftime('%B')} {d.day}, {d.year}")):
+                    ("{{ASOF}}", spoken(max(s["as_of"] for s in status)))):
     page = page.replace(mark, value)
 (ROOT / "index.html").write_text(page, encoding="utf-8")
+done = sum(bool(c["ver"]) for c in cards)
 unchecked = sum(not r["ok"] for r in refs)
-print(f"index.html written: {len(cards)} cards, {len(table)} programs, {len(refs)} sources outside the budget notes ({unchecked} citations to check)")
+print(f"index.html written: {len(cards)} cards ({done} verified), {len(table)} programs, {len(refs)} sources outside the budget notes ({unchecked} citations to check)")
